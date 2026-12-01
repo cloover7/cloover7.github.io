@@ -26,5 +26,15 @@
     "title": "Blog",
     "section": "",
     "text": "Aquaculture Suitability Analysis\n\n\n\nQuarto\n\nR\n\nMEDS\n\n\n\nblog post description (appears underneath the title in smaller text) which is included on the listing page\n\n\n\nErin Yang\n\n\nNov 30, 2026\n\n\n\n\n\n\nNo matching items"
+<<<<<<< HEAD
+  },
+  {
+    "objectID": "blog/aquaculture_suitability/index.html",
+    "href": "blog/aquaculture_suitability/index.html",
+    "title": "Aquaculture Suitability Analysis",
+    "section": "",
+    "text": "Here is where I will start writing my actual blog post content…\n\n\n\nCitationBibTeX citation:@online{yang2026,\n  author = {Yang, Erin},\n  title = {Aquaculture {Suitability} {Analysis}},\n  date = {2026-11-30},\n  url = {https://samanthacsik.github.io/blog/aquaculture_suitability/},\n  langid = {en}\n}\nFor attribution, please cite this work as:\nYang, Erin. 2026. “Aquaculture Suitability Analysis.”\nNovember 30. https://samanthacsik.github.io/blog/aquaculture_suitability/."
+=======
+>>>>>>> 524dff135b026424579a3c4335d6c4a137a0e6d1
   }
 ]

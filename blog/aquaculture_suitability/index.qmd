@@ -1,13 +1,29 @@
 ---
 title: Aquaculture Suitability Analysis
-description: "blog post description (appears underneath the title in smaller text) which is included on the listing page"
-
+description: "Analysis of aquaculture suitability of Exclusive Economic Zones along the West Coast"
+# author info in yaml
 date: 11/30/26
 categories: [Quarto, R, MEDS]
 citation:
-  url: https://samanthacsik.github.io/blog/aquaculture_suitability/
+  url: https://cloover7.github.io/blog/aquaculture_suitability/
 image: https://www.foodnavigator.com/resizer/v2/PA4T3FSRPBK5FI3M54JKR7AW3I.jpg?auth=0ecfcf560491456730eb57250f8ad071c0e980e6297c61af840ee0cb80591243
 draft: false
 ---
 
-Here is where I will start writing my actual blog post content...
+![fishery](https://www.foodnavigator.com/resizer/v2/PA4T3FSRPBK5FI3M54JKR7AW3I.jpg?auth=0ecfcf560491456730eb57250f8ad071c0e980e6297c61af840ee0cb80591243)
+
+# Dungeness Crab
+
+- dungeness crab are eaten so much so often
+- concerns abt high fishing levels (possibly overfishing?)
+- but lowk nobody knows cuz they have landing data but not stock assessments
+
+- also turns out nobody be farming dungeness crab lol, at least at industrial scales, its all wild caught
+- but hey this suitability function essentially just shows the most suitable areas for these species to thrive, could also be useful for fishing
+- or like to show which habitats should be more or less regulated
+
+# Sources
+
+- https://caseagrant.ucsd.edu/seafood-profiles/dungeness-crab
+- https://marinespecies.wildlife.ca.gov/dungeness-crab/the-fishery/ 
+- https://www.seafoodwatch.org/recommendation/crab/dungeness-crab-437
