@@ -1,2 +1,5 @@
 /.quarto/
 **/*.quarto_ipynb
+
+# blog data folders
+/blog/aquaculture_suitability/data/
