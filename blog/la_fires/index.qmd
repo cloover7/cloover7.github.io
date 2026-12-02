@@ -1,0 +1,179 @@
+---
+title: Impact of 2025 LA Fire
+description: "Geospatial analysis of the 2025 Palisades and Eaton Fires"
+# author info in yaml
+date: 12/2/26
+categories: [Quarto, Python, MEDS]
+citation:
+  url: https://cloover7.github.io/blog/la_fires/
+image: https://cdn.theatlantic.com/thumbor/BOo9x7qs4BhLJMbGWaabjUq7YOM=/900x600/media/img/photo/2025/01/la-fires-tk/a02_G-2192311233/original.jpg
+format:
+  html:
+      toc: true
+      toc-depth: 3
+      code-fold: true
+      code-summary: "Show code"
+      message: false
+      warning: false
+      output: false
+draft: false
+editor_options: 
+  chunk_output_type: inline
+---
+
+![Palisades Fire](https://cdn.theatlantic.com/thumbor/BOo9x7qs4BhLJMbGWaabjUq7YOM=/900x600/media/img/photo/2025/01/la-fires-tk/a02_G-2192311233/original.jpg)
+
+# About
+
+Purpose: 
+
+This notebook contains an analysis on How the Eaton and Palisades fires affected vegetation in the Los Angeles area. 
+
+Highlights: 
+
+- working with netCDF
+- working with xarray and rioxarray
+- map-making with both raster and vector data
+
+# The Data
+
+About the data: 
+
+This project uses 5 datasets. Two are fire perimeter shapefiles from CAL FIRE. They are accessed [here](https://egis-lacounty.hub.arcgis.com/maps/lacounty::palisades-and-eaton-dissolved-fire-perimeters-2025/about). The third is a netCDF file of satellite data collected by Landsat 8. This data was retrieved from the [Microsoft Planetary Computer data catalog](https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2). There is also a CA state boundary shapefile and a landcover class label csv. All of this data can be accessed from the [EDS 220 Google Drive](https://drive.google.com/drive/folders/1USqhiMLyN8GE05B8WJmHabviJGnmAsLP).
+
+References: 
+
+Los Angeles County. (2025). Palisades and Eaton dissolved fire perimeters (2025) [GIS dataset]. Los Angeles County Enterprise GIS. https://egis-lacounty.hub.arcgis.com/datasets/lacounty::palisades-and-eaton-dissolved-fire-perimeters-2025
+
+Microsoft. (n.d.). Landsat Collection 2 Level-2. Microsoft Planetary Computer. https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2
+
+```{python}
+# import packages
+import numpy as np
+import pandas as pd
+import geopandas as gpd
+import xarray as xr
+import rioxarray as rioxr
+import matplotlib.pyplot as plt
+import os
+```
+
+# Fire Data Exploration
+
+```{python}
+# load data
+eaton = gpd.read_file(os.path.join('data', 'Eaton_Perimeter_20250121', 'Eaton_Perimeter_20250121.shp'))
+palisades = gpd.read_file(os.path.join('data', 'Palisades_Perimieter_20250121', 'Palisades_Perimieter_20250121.shp'))
+landsat = xr.open_dataset('data/landsat8-2025-02-23-palisades-eaton.nc')
+```
+
+```{python}
+# print crs for eaton
+eaton.crs
+```
+
+```{python}
+# print palisades crs
+palisades.crs
+```
+
+We can see that the two fire perimeter datasets have the same CRS, EPSG: 4269. Since the descriptions tell us they are "Geographic 2D", we can assume that they are projected and not geographic. 
+
+# NetCDF Data Exploration
+
+_Data was loaded in the first data loading code chunk alongside the fire perimeter data._
+
+```{python}
+# display landsat dims, coords, variables
+landsat
+```
+
+The dimensions of this dataset are 2742x1418, and there are 4 coordinates, x, y, time, and spatial_ref. It also has 5 variables: red, green, blue, nir08, and swir22.
+
+# Restoring Geospatial Information
+
+Here we are ensuring that the CRS of all our geospatial data files is the same so that they can be plotted together.
+
+```{python}
+# attempt to print crs
+print(landsat.rio.crs)
+```
+
+```{python}
+# check crs from 
+print(landsat.spatial_ref.crs_wkt)
+```
+
+```{python}
+# write crs
+landsat.rio.write_crs(landsat.spatial_ref.crs_wkt, inplace = True)
+```
+
+```{python}
+# print crs
+print(landsat.rio.crs)
+```
+
+# True Color Image
+
+```{python}
+#| output: true
+# plot red green and blue
+landsat[['red', 'green', 'blue']].to_dataarray().plot.imshow()
+```
+
+```{python}
+# count number of NAs
+np.isnan(landsat).sum()
+```
+
+There are a lot of NA values in the blue array!
+
+```{python}
+#| output: true
+# map RGB
+landsat[['red', 'green', 'blue']].fillna(0).to_dataarray().plot.imshow(robust = True)
+
+plt.title('RGB Map of Palisades and Eaton')
+```
+
+Visually, the maps look almost identical. I cannot identify with the naked eye what the difference is between the two images. However, about 100 values in the blue array were converted to 0, so there is likely some less blue. 
+
+# False Color Image
+
+```{python}
+#| output: true
+# map false color
+landsat[['swir22', 'nir08', 'red']].fillna(0).to_dataarray().plot.imshow(robust = True)
+
+plt.title('False Color Map of Palisades and Eaton')
+```
+
+# Mapping False Color and Fire Perimeters
+
+```{python}
+# make crs match
+eaton = eaton.to_crs(landsat.rio.crs)
+palisades = palisades.to_crs(landsat.rio.crs)
+
+print(landsat.rio.crs == eaton.crs)
+```
+
+```{python}
+#| output: true
+# combined map
+fig, ax = plt.subplots(figsize=(8, 6))
+
+# map false color
+landsat[['swir22', 'nir08', 'red']].fillna(0).to_dataarray().plot.imshow(ax = ax, robust = True)
+
+# map fire perimeters
+eaton.boundary.plot(ax=ax, color='purple', label = 'Eaton Fire')
+palisades.boundary.plot(ax=ax, color='blue', label = 'Palisades Fire')
+
+ax.legend()
+ax.set_title('Palisades and Eaton Fires 2025')
+```
+
+This map uses False Color imagery to highlight the differences in vegetation in areas that were and weren't affected by the Eaton and Palisades fires. By using short wave infrared in the red channel and near infrared in the green channel, high and low vegetation areas are very distinctly colored. This map shows how strong the overlap is between low vegetation areas and the perimeters of the fires, and indicate that the fires did considerable damage to the vegetation.
+
