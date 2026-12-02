@@ -43,7 +43,7 @@ Highlights:
 
 About the data: 
 
-This project uses 5 datasets. Two are fire perimeter shapefiles from CAL FIRE. They are accessed [here](https://egis-lacounty.hub.arcgis.com/maps/lacounty::palisades-and-eaton-dissolved-fire-perimeters-2025/about). The third is a netCDF file of satellite data collected by Landsat 8. This data was retrieved from the [Microsoft Planetary Computer data catalog](https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2). There is also a CA state boundary shapefile and a land use land cover (LULC) class csv. All of this data can be accessed from the [EDS 220 Google Drive](https://drive.google.com/drive/folders/1USqhiMLyN8GE05B8WJmHabviJGnmAsLP).
+This project uses 4 datasets. Two are fire perimeter shapefiles from CAL FIRE. They are accessed [here](https://egis-lacounty.hub.arcgis.com/maps/lacounty::palisades-and-eaton-dissolved-fire-perimeters-2025/about). The third is a netCDF file of satellite data collected by Landsat 8. This data was retrieved from the [Microsoft Planetary Computer data catalog](https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2). There is also a land use land cover (LULC) class csv. All of this data can be accessed from the [EDS 220 Google Drive](https://drive.google.com/drive/folders/1USqhiMLyN8GE05B8WJmHabviJGnmAsLP).
 
 References: 
 
@@ -346,7 +346,6 @@ Calculating the percentage of each LULC class above 1%
 ```{python}
 #| output: true
 fig, ax = plt.subplots(figsize=(8, 5))
-ax.margins(x=0.15, y=0.07) 
 
 above_1 = classes[(classes['percentage'] >= 1) & (classes['class_label'] != 'No Data')]
 
@@ -354,6 +353,13 @@ ax1 = ax.barh(above_1['class_label'], above_1['percentage'])
 ax.set_xlabel('Percentage of Area (%)')
 ax.set_title('Land Cover Within the Eaton Fire Perimeter (2023, classes above 1%)')
 ax.bar_label(ax1)
+ax.margins(x=0.15, y=0.07) 
 ```
 
 This data matches what we observed from the map, with rangeland taking up the largest portion of what was burned, then trees, and then built area. Though the Eaton fire occured almost 2 years ago, it is clear that the land is still recovering. In addition, many people werer greatly affected, evidenced by the fact that about 70% of known burnt area within the fire scar was either rangeland or built area. Even now, promised [relief funds have yet to disburse](https://www.latimes.com/california/story/2026-09-03/eaton-palisades-fire-recovery-aid-ends-as-fema-funds-stall) and victims are relying on [GoFundMe campaigns](https://latino.ucla.edu/press/altadenas-recovery-extends-far-beyond-rebuilding-more-than-18-months-after-the-eaton-fire/) to stay afloat.
+
+# References
+
+Los Angeles County. (2025). Palisades and Eaton dissolved fire perimeters (2025) [GIS dataset]. Los Angeles County Enterprise GIS. https://egis-lacounty.hub.arcgis.com/datasets/lacounty::palisades-and-eaton-dissolved-fire-perimeters-2025
+
+Microsoft. (n.d.). Landsat Collection 2 Level-2. Microsoft Planetary Computer. https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2
