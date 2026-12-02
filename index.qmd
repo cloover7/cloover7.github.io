@@ -16,4 +16,20 @@ about:
       href: mailto:erinyang@ucsb.edu
 ---
 
-bio!
+# Howdy
+
+Hi! I'm Erin and I'm currently pursuing a Masters of Environmental Data Science at the Bren School at UCSB!
+
+Interests: 
+
+- frogs
+
+- anime
+
+- manga
+
+- drawing
+
+- eating
+
+- data science?

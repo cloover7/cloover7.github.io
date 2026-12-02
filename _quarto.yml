@@ -4,6 +4,7 @@ project:
 
 website:
   title: "Erin Yang's Personal Website"
+  favicon: images/pre-harvest-moon.png
   navbar:
     left:
       - href: index.qmd
@@ -18,8 +19,11 @@ website:
 format:
   html:
     theme:
-      light: vapor
-      dark: solar
+      light: morph
+      dark: morph
+    monobackgroundcolor: '#c3ccd9'
+    fontcolor: '#485685'
+    linkcolor: '#7b8ab8'
     css: styles.css
     toc: true
     page-layout: full
