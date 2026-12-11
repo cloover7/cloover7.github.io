@@ -33,6 +33,8 @@ Overfishing is a problem that haunts many species of fish to various degrees. Un
 
 Aquaculture itself is not without problem though; many aquaculture practices use significant amounts of wild-caught fish to feed their farmed stock. There is also a higher risk of disease, because these fish are kept in such close quarters it can spread very easily. Improved technology is needed to address these issues. And progress is being made! Fish feed that uses less wild caught material is in development and some farms use [lasers](https://www.youtube.com/watch?v=DaBPNbyIJ2w) to zap parasites off of their salmon. Though I don't have the means to build a laser, one less technology-dependent way we can improve the overall efficacy of aquaculture is to carefully choose the locations for farms. 
 
+Most fish farms are built close to the coast, and are therefore within Exclusive Economic Zones (EEZs). EEZs are areas of the ocean that can extend up to 200 nautical miles from the coast that are under the jurisdiction of the federal government. This means that the country the EEZ belongs to retains the rights to govern all activity within the EEZ, including resource extraction. This analysis compares the suitability of EEZs for aquaculture along the West Coast. Though the EEZs tend to extend much further than where most aquaculture takes place, they are used in this analysis to easily compare a small number of West Coast zones. 
+
 # West Coast Aquaculture Analysis
 
 The goal is for users to find the most suitable EEZs for aquaculture for any marine species. To achieve this, we create a function that creates a map of suitable aquaculture area in Exclusive Economic Zones (EEZ) on the West Coast. The function takes in a specific species and its temperature and depth ranges and then ranks EEZ based on total suitable area (km^2) within each zone. 
@@ -42,12 +44,14 @@ The goal is for users to find the most suitable EEZs for aquaculture for any mar
 We first load in our packages `tidyverse`, `sf`, `here`, `tmap`, and `terra`. Then we load in our average annual sea surface temperature data, depth data, and shapefile of West Coast EEZ regions. The sea surface temperature data originates from [NOAA’s 5km Daily Global Satellite Sea Surface Temperature Anomaly v3.1](https://coralreefwatch.noaa.gov/product/5km/index_5km_ssta.php) and the depth data comes from the [General Bathymetric Chart of the Oceans (GEBCO)](https://www.gebco.net/data_and_products/gridded_bathymetry_data/#area). The EEZ shapefile is from [Marineregions.org](https://www.marineregions.org/eez.php).
 
 ```{r}
+# load libraries
 library(tidyverse)
 library(sf)
 library(here)
 library(tmap)
 library(terra)
 
+# load data
 sst  <- c(
     rast('/Users/eriny/Documents/GitHub/cloover7.github.io-1/blog/aquaculture_suitability/data/average_annual_sst_2008.tif'),
     rast('data/average_annual_sst_2009.tif'),
@@ -63,7 +67,7 @@ eez <- st_read('data/wc_regions_clean.shp')
 
 ## Data Processing and Cleaning
 
-Before making the function, we first prepare sea surface temperature and depth raster data for mapping. The function runs assuming this data processing has already happened.
+Before making the function, we first prepare sea surface temperature and depth raster data for mapping. The function runs assuming this data processing has already happened. Since we are working with geospatial data, it is important to make sure their coordinate reference systems (CRS) are the same. This allows us to map multiple geospatial datasets together.
 
 ```{r}
 # check crs are the same
@@ -72,6 +76,7 @@ if(st_crs(sst) != st_crs(eez)) warning("crs are not the same! fix!")
 
 ```
 
+Then, we calculate the average sea surface temperature between 2008 and 2012 in Celsius.
 
 ```{r}
 # mean SST between 2008-2012
@@ -79,6 +84,7 @@ avg_sst <- mean(sst, na.rm = TRUE)
 avg_sst <- avg_sst - 273.15
 ```
 
+To further prepare the data for mapping, we resample our depth data so that it matches resolution, origin, and extent with the sea surface temperature data.
 
 ```{r}
 # resample depth raster to match extent of sst
@@ -92,6 +98,8 @@ cat("Origins match: ", all(round(origin(avg_sst), 8) ==
                                round(origin(depth_resampled), 8)), "\n")
 cat("Extents match: ", ext(avg_sst) == ext(depth_resampled), "\n")
 ```
+
+Stacking is used as a test to make sure the resampling worked properly.
 
 ```{r}
 # try stacking
@@ -172,6 +180,8 @@ It seems that the coast of Central California has the greatest area of suitable 
 
 ## Making it a Function
 
+One of the tenets of data science is reproducibility, meaning that analysis workflows should be easily repeatable to maximize efficacy and efficiency. We can make this workflow reproducible by turning it into a function. This way it can be applied to any marine species, which is much more helpful than just one species. 
+
 The function is made using the code previously used to analyze oyster aquaculture suitability. It takes in a species name, minimum temperature, maximum temperature, minimum depth, and maximum depth. It then outputs a custom map with suitable area in West Coast aquaculture zones for the specified species.
 
 ```{r}
@@ -223,9 +233,13 @@ map_suitable_eez <- function(tmin = 11, tmax = 30, dmin = -70, dmax = 0, species
 
 # Dungeness Crab
 
+![Dungeness Crab](https://www.downtoearthcuisine.com/wp-content/uploads/2020/07/Dungeness_Crab_47.jpg)
+
 Let's try our function on a popular seafood item, Dungeness Crab!
 
 Unfortunately Dungeness crab cannot be farmed on an industrial level. Pretty much all of the Dungeness crab in the market is wild-caught. However, it seems like management strategies are working because their populations have been stable without any major signs of overfishing. They breed infrequently but always breed for the first time 1-2 years before they are the size at which they can be caught by fishers. And females can carry up to 2.5 million eggs at once, so this is quite significant!
+
+According to [SeaLifeBase](https://www.sealifebase.ca/search.php), the temperature range for Dungeness crab is 3-19 degrees Celsius, and their depth range is from 0 to 360 meters deep.
 
 ::: {.callout-note}
 ## Fun Fact
@@ -237,13 +251,17 @@ Dungeness crab is the most valuable fishery on the West Coast, valued at over $2
 map_suitable_eez(3, 19, -360, 0, 'Dungeness Crab')
 ```
 
-The most suitable area for Dungeness Crab is in Oregon with about 20,000 km^2 of suitable area. Next is Washington, which also has considerable suitable area. California has less suitable area, around 8,000 to 15,000 km^2. Though the species cannot be farmed, these results can still be used to recommended areas for fishing.
+The most suitable area for Dungeness Crab is in Oregon with about 20,000 km^2 of suitable area. Next is Washington, which also has considerable suitable area. California has less suitable area, around 8,000 to 15,000 km^2. Though the species cannot be farmed, these results can still be used to recommended areas for fishing. And our suitability ranking actually matches historical crab landing numbers by state! Oregon tends to have the highest number of Dungeness crab catches.
 
-It is important to note that for Dungeness crab, Alaska is also a major producer but our shapefile did not include Alaska so it is not considered in our analysis.
+It is important to note that for Dungeness crab, Alaska is also a significant producer but our shapefile did not include Alaska so it is not considered in our analysis.
+
+## Conclusion
+
+Based on the two examples of mussels and Dungeness crab used in this analysis, our suitability function works pretty well! It correctly identified Oregon as being the location with the greatest Dungeness crab production. Of course, one of it's largest caveats is its simplicity -- it only considers two inputs. There may be many factors besides depth and temperature that influence a species' habitat preference, such as the terrain and presence of predators and/or prey. However, simple models are still valuable in giving decision makers a starting place. A fish farmer could use this tool narrow down which state is ideal for farming their species of choice. Then they could build off of that and look deeper into more specific locations within that state. 
 
 ## Future Directions
 
-Our function gives a general estimate of suitabililty since it doesn't use very many factors to determine suitability. There may be many factors besides depth and temperature that influence a species' habitat preference, such as the terrain and nearby predators/prey. Future work could build off of this function, adding more predictors and inputs to make more fine-tuned estimates of suitable area.   
+Our function gives a general estimate of suitabililty since it doesn't use very many factors to determine suitability.  Future work could build off of this function, adding more predictors and inputs to make more fine-tuned estimates of suitable area. To make this function more reproducible, another dataset with temperature and depth ranges for all marine species could be added, so that these values do not need to be manually searched for and added to the function.
 
 # References
 Hall, S. J., Delaporte, A., Phillips, M. J., Beveridge, M. & O’Keefe, M. Blue Frontiers: Managing the Environmental Costs of Aquaculture (The WorldFish Center, Penang, Malaysia, 2011).

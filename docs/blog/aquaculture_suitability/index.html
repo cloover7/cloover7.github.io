@@ -401,6 +401,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </ul></li>
   <li><a href="#dungeness-crab" id="toc-dungeness-crab" class="nav-link" data-scroll-target="#dungeness-crab">Dungeness Crab</a>
   <ul class="collapse">
+  <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion">Conclusion</a></li>
   <li><a href="#future-directions" id="toc-future-directions" class="nav-link" data-scroll-target="#future-directions">Future Directions</a></li>
   </ul></li>
   <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
@@ -429,6 +430,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h1>Background</h1>
 <p>Overfishing is a problem that haunts many species of fish to various degrees. Unfortunately, fishing is driven by demand and the demand only grows as our population does. One of the biggest solutions to alleviate this demand is aquaculture, or fish farming. Over 50% of the world’s seafood is now produced by aquaculture rather than wild-caught.</p>
 <p>Aquaculture itself is not without problem though; many aquaculture practices use significant amounts of wild-caught fish to feed their farmed stock. There is also a higher risk of disease, because these fish are kept in such close quarters it can spread very easily. Improved technology is needed to address these issues. And progress is being made! Fish feed that uses less wild caught material is in development and some farms use <a href="https://www.youtube.com/watch?v=DaBPNbyIJ2w">lasers</a> to zap parasites off of their salmon. Though I don’t have the means to build a laser, one less technology-dependent way we can improve the overall efficacy of aquaculture is to carefully choose the locations for farms.</p>
+<p>Most fish farms are built close to the coast, and are therefore within Exclusive Economic Zones (EEZs). EEZs are areas of the ocean that can extend up to 200 nautical miles from the coast that are under the jurisdiction of the federal government. This means that the country the EEZ belongs to retains the rights to govern all activity within the EEZ, including resource extraction. This analysis compares the suitability of EEZs for aquaculture along the West Coast. Though the EEZs tend to extend much further than where most aquaculture takes place, they are used in this analysis to easily compare a small number of West Coast zones.</p>
 </section>
 <section id="west-coast-aquaculture-analysis" class="level1">
 <h1>West Coast Aquaculture Analysis</h1>
@@ -439,29 +441,31 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <details class="code-fold">
 <summary>Show code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(sf)</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(here)</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tmap)</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(terra)</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>sst  <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rast</span>(<span class="st">'/Users/eriny/Documents/GitHub/cloover7.github.io-1/blog/aquaculture_suitability/data/average_annual_sst_2008.tif'</span>),</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rast</span>(<span class="st">'data/average_annual_sst_2009.tif'</span>),</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rast</span>(<span class="st">'data/average_annual_sst_2010.tif'</span>),</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rast</span>(<span class="st">'data/average_annual_sst_2011.tif'</span>),</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rast</span>(<span class="st">'data/average_annual_sst_2012.tif'</span>)</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>depth  <span class="ot">&lt;-</span> <span class="fu">rast</span>(<span class="st">"data/depth.tif"</span>)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># load libraries</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(sf)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(here)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tmap)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(terra)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"># load data</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>sst  <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rast</span>(<span class="st">'/Users/eriny/Documents/GitHub/cloover7.github.io-1/blog/aquaculture_suitability/data/average_annual_sst_2008.tif'</span>),</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rast</span>(<span class="st">'data/average_annual_sst_2009.tif'</span>),</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rast</span>(<span class="st">'data/average_annual_sst_2010.tif'</span>),</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rast</span>(<span class="st">'data/average_annual_sst_2011.tif'</span>),</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">rast</span>(<span class="st">'data/average_annual_sst_2012.tif'</span>)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>eez <span class="ot">&lt;-</span> <span class="fu">st_read</span>(<span class="st">'data/wc_regions_clean.shp'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>depth  <span class="ot">&lt;-</span> <span class="fu">rast</span>(<span class="st">"data/depth.tif"</span>)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>eez <span class="ot">&lt;-</span> <span class="fu">st_read</span>(<span class="st">'data/wc_regions_clean.shp'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 </section>
 <section id="data-processing-and-cleaning" class="level2">
 <h2 class="anchored" data-anchor-id="data-processing-and-cleaning">Data Processing and Cleaning</h2>
-<p>Before making the function, we first prepare sea surface temperature and depth raster data for mapping. The function runs assuming this data processing has already happened.</p>
+<p>Before making the function, we first prepare sea surface temperature and depth raster data for mapping. The function runs assuming this data processing has already happened. Since we are working with geospatial data, it is important to make sure their coordinate reference systems (CRS) are the same. This allows us to map multiple geospatial datasets together.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Show code</summary>
@@ -470,6 +474,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span>(<span class="fu">st_crs</span>(sst) <span class="sc">!=</span> <span class="fu">st_crs</span>(eez)) <span class="fu">warning</span>(<span class="st">"crs are not the same! fix!"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
+<p>Then, we calculate the average sea surface temperature between 2008 and 2012 in Celsius.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Show code</summary>
@@ -478,6 +483,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>avg_sst <span class="ot">&lt;-</span> avg_sst <span class="sc">-</span> <span class="fl">273.15</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
+<p>To further prepare the data for mapping, we resample our depth data so that it matches resolution, origin, and extent with the sea surface temperature data.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Show code</summary>
@@ -493,6 +499,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Extents match: "</span>, <span class="fu">ext</span>(avg_sst) <span class="sc">==</span> <span class="fu">ext</span>(depth_resampled), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
+<p>Stacking is used as a test to make sure the resampling worked properly.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Show code</summary>
@@ -582,6 +589,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="making-it-a-function" class="level2">
 <h2 class="anchored" data-anchor-id="making-it-a-function">Making it a Function</h2>
+<p>One of the tenets of data science is reproducibility, meaning that analysis workflows should be easily repeatable to maximize efficacy and efficiency. We can make this workflow reproducible by turning it into a function. This way it can be applied to any marine species, which is much more helpful than just one species.</p>
 <p>The function is made using the code previously used to analyze oyster aquaculture suitability. It takes in a species name, minimum temperature, maximum temperature, minimum depth, and maximum depth. It then outputs a custom map with suitable area in West Coast aquaculture zones for the specified species.</p>
 <div class="cell">
 <details class="code-fold">
@@ -636,8 +644,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="dungeness-crab" class="level1">
 <h1>Dungeness Crab</h1>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://www.downtoearthcuisine.com/wp-content/uploads/2020/07/Dungeness_Crab_47.jpg" class="img-fluid figure-img"></p>
+<figcaption>Dungeness Crab</figcaption>
+</figure>
+</div>
 <p>Let’s try our function on a popular seafood item, Dungeness Crab!</p>
 <p>Unfortunately Dungeness crab cannot be farmed on an industrial level. Pretty much all of the Dungeness crab in the market is wild-caught. However, it seems like management strategies are working because their populations have been stable without any major signs of overfishing. They breed infrequently but always breed for the first time 1-2 years before they are the size at which they can be caught by fishers. And females can carry up to 2.5 million eggs at once, so this is quite significant!</p>
+<p>According to <a href="https://www.sealifebase.ca/search.php">SeaLifeBase</a>, the temperature range for Dungeness crab is 3-19 degrees Celsius, and their depth range is from 0 to 360 meters deep.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -664,11 +679,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-<p>The most suitable area for Dungeness Crab is in Oregon with about 20,000 km^2 of suitable area. Next is Washington, which also has considerable suitable area. California has less suitable area, around 8,000 to 15,000 km^2. Though the species cannot be farmed, these results can still be used to recommended areas for fishing.</p>
-<p>It is important to note that for Dungeness crab, Alaska is also a major producer but our shapefile did not include Alaska so it is not considered in our analysis.</p>
+<p>The most suitable area for Dungeness Crab is in Oregon with about 20,000 km^2 of suitable area. Next is Washington, which also has considerable suitable area. California has less suitable area, around 8,000 to 15,000 km^2. Though the species cannot be farmed, these results can still be used to recommended areas for fishing. And our suitability ranking actually matches historical crab landing numbers by state! Oregon tends to have the highest number of Dungeness crab catches.</p>
+<p>It is important to note that for Dungeness crab, Alaska is also a significant producer but our shapefile did not include Alaska so it is not considered in our analysis.</p>
+<section id="conclusion" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion">Conclusion</h2>
+<p>Based on the two examples of mussels and Dungeness crab used in this analysis, our suitability function works pretty well! It correctly identified Oregon as being the location with the greatest Dungeness crab production. Of course, one of it’s largest caveats is its simplicity – it only considers two inputs. There may be many factors besides depth and temperature that influence a species’ habitat preference, such as the terrain and presence of predators and/or prey. However, simple models are still valuable in giving decision makers a starting place. A fish farmer could use this tool narrow down which state is ideal for farming their species of choice. Then they could build off of that and look deeper into more specific locations within that state.</p>
+</section>
 <section id="future-directions" class="level2">
 <h2 class="anchored" data-anchor-id="future-directions">Future Directions</h2>
-<p>Our function gives a general estimate of suitabililty since it doesn’t use very many factors to determine suitability. There may be many factors besides depth and temperature that influence a species’ habitat preference, such as the terrain and nearby predators/prey. Future work could build off of this function, adding more predictors and inputs to make more fine-tuned estimates of suitable area.</p>
+<p>Our function gives a general estimate of suitabililty since it doesn’t use very many factors to determine suitability. Future work could build off of this function, adding more predictors and inputs to make more fine-tuned estimates of suitable area. To make this function more reproducible, another dataset with temperature and depth ranges for all marine species could be added, so that these values do not need to be manually searched for and added to the function.</p>
 </section>
 </section>
 <section id="references" class="level1">
