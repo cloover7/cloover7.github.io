@@ -71,12 +71,10 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 import os
 
-#from shapely import box
-
+# Packages for catalog search
 import pystac_client
 import planetary_computer
 
-#from IPython.display import Image
 ```
 
 # Fire Data Exploration
