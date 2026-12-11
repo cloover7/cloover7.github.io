@@ -21,9 +21,9 @@ editor_options:
   chunk_output_type: inline
 ---
 
-![Palisades Fire](https://cdn.theatlantic.com/thumbor/BOo9x7qs4BhLJMbGWaabjUq7YOM=/900x600/media/img/photo/2025/01/la-fires-tk/a02_G-2192311233/original.jpg)
+![Source: Hans Gutknecht / MediaNews Group / Los Angeles Daily News / Getty](https://cdn.theatlantic.com/thumbor/BOo9x7qs4BhLJMbGWaabjUq7YOM=/900x600/media/img/photo/2025/01/la-fires-tk/a02_G-2192311233/original.jpg)
 
-The code in this blog builds off of code and analyses performed in EDS 220 Homework 4.
+The code in this blog builds off of code and analyses performed in [EDS 220 Homework 4](https://meds-eds-220.github.io/MEDS-eds-220-course/assignments/assignment4-palisades-eaton-fires.html) as well as the [Landcover Statistics lesson](https://meds-eds-220.github.io/MEDS-eds-220-course/book/chapters/lesson-17-raster-wrangling/lesson-17-raster-wrangling.html).
 
 [EDS 220 Homework 4 Github Repo](https://github.com/cloover7/eds220-hwk4)
 
@@ -31,13 +31,18 @@ The code in this blog builds off of code and analyses performed in EDS 220 Homew
 
 Purpose: 
 
-This notebook contains an analysis on How the Eaton and Palisades fires affected vegetation in the Los Angeles area. 
+The Eaton and Palisades Fires were large wildfires that burned in January 2025, from January 7th to January 31st. They destroyed the homes and livelihoods of many Los Angeles residents, and recovery efforts are still active today. The [State of California](https://www.auditor.ca.gov/reports/2025-114/) reports 31 fatilities, and over 11,000 homes and 300 businesses destroyed by these fires. 
+
+The level of destruction was mainly due to the fact that both fires were raging simultaneously as well as the tremendous winds that spread them extremely quickly. This put heavy strain on emergency and safety services, and unfortuantely resources were stretched thin to meet demands. 
+
+This blog post contains an analysis on the extent of what was burned during the Eaton and Palisades fires. We map differences in vegetation before and after the fires and then identify which land cover classes were burned the most.
 
 Highlights: 
 
-- working with netCDF
-- working with xarray and rioxarray
+- working with `netCDF`
+- working with `xarray` and `rioxarray`
 - map-making with both raster and vector data
+- false color imagery
 
 # The Data
 
@@ -47,12 +52,16 @@ This project uses 4 datasets. Two are fire perimeter shapefiles from CAL FIRE. T
 
 References: 
 
+EDS 220 [Homework 4](https://meds-eds-220.github.io/MEDS-eds-220-course/assignments/assignment4-palisades-eaton-fires.html) and [Landcover Statistics lesson](https://meds-eds-220.github.io/MEDS-eds-220-course/book/chapters/lesson-17-raster-wrangling/lesson-17-raster-wrangling.html)
+
+Alig, A. (2026, December 1). 2025-114 The Palisades and Eaton Fires. California State Auditor. https://www.auditor.ca.gov/reports/2025-114/
+
 Los Angeles County. (2025). Palisades and Eaton dissolved fire perimeters (2025) [GIS dataset]. Los Angeles County Enterprise GIS. https://egis-lacounty.hub.arcgis.com/datasets/lacounty::palisades-and-eaton-dissolved-fire-perimeters-2025
 
 Microsoft. (n.d.). Landsat Collection 2 Level-2. Microsoft Planetary Computer. https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2
 
 ```{python}
-# import packages
+# Import packages
 import numpy as np
 import pandas as pd
 import geopandas as gpd
@@ -62,30 +71,30 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 import os
 
-from shapely import box
+#from shapely import box
 
 import pystac_client
 import planetary_computer
 
-from IPython.display import Image
+#from IPython.display import Image
 ```
 
 # Fire Data Exploration
 
 ```{python}
-# load data
+# Load data
 eaton = gpd.read_file(os.path.join('data', 'Eaton_Perimeter_20250121', 'Eaton_Perimeter_20250121.shp'))
 palisades = gpd.read_file(os.path.join('data', 'Palisades_Perimieter_20250121', 'Palisades_Perimieter_20250121.shp'))
 landsat = xr.open_dataset('data/landsat8-2025-02-23-palisades-eaton.nc')
 ```
 
 ```{python}
-# print crs for eaton
+# Print crs for eaton
 eaton.crs
 ```
 
 ```{python}
-# print palisades crs
+# Print palisades crs
 palisades.crs
 ```
 
@@ -93,69 +102,57 @@ We can see that the two fire perimeter datasets have the same CRS, EPSG: 4269. S
 
 # NetCDF Data Exploration
 
-_Data was loaded in the first data loading code chunk alongside the fire perimeter data._
+_Data was loaded as `landsat` in the first data loading code chunk alongside the fire perimeter data._
 
 ```{python}
-# display landsat dims, coords, variables
+# Display Landsat dims, coords, variables
 landsat
 ```
 
-The dimensions of this dataset are 2742x1418, and there are 4 coordinates, x, y, time, and spatial_ref. It also has 5 variables: red, green, blue, nir08, and swir22.
+The dimensions of this dataset are 2742x1418, and there are 4 dimensions, x, y, time, and spatial_ref. It also has 5 variables: red, green, blue, nir08, and swir22.
 
 # Restoring Geospatial Information
 
-Here we are ensuring that the CRS of all our geospatial data files is the same so that they can be plotted together.
+Before we can map our data, we must ensure that our Landsat data has a CRS. By default, the CRS is noted but not actually applied to the data. we can fix this by accessing the CRS and then using the `rio` function `write_crs` to apply this CRS to the data.
 
 ```{python}
-# attempt to print crs
-print(landsat.rio.crs)
-```
-
-```{python}
-# check crs from 
+# Check crs  
 print(landsat.spatial_ref.crs_wkt)
 ```
 
 ```{python}
-# write crs
+# Write crs
 landsat.rio.write_crs(landsat.spatial_ref.crs_wkt, inplace = True)
-```
-
-```{python}
-# print crs
-print(landsat.rio.crs)
 ```
 
 # True Color Image
 
-```{python}
-#| output: true
-# plot red green and blue
-landsat[['red', 'green', 'blue']].to_dataarray().plot.imshow()
-```
+First we want to simply visualize our data. This entails an RGB map of the Los Angeles area our Landsat data covers.
 
 ```{python}
-# count number of NAs
+# Count number of NAs
 np.isnan(landsat).sum()
 ```
 
-There are a lot of NA values in the blue array!
+There are a lot of NA values in the blue array! To combat this, we fill them with 0 so that the map can be visualized properly.
 
 ```{python}
 #| output: true
-# map RGB
+# Map RGB
 landsat[['red', 'green', 'blue']].fillna(0).to_dataarray().plot.imshow(robust = True)
 
 plt.title('RGB Map of Palisades and Eaton')
 ```
 
-Visually, the maps look almost identical. I cannot identify with the naked eye what the difference is between the two images. However, about 100 values in the blue array were converted to 0, so there is likely some less blue. 
+This is a standard RGB map of the Los Angeles area in February 2025, one month after the fires. There are certainly some areas that look like they have more greenery than others, but it is a bit hard to tell. 
 
 # False Color Image
 
+We can exaggerate the vegetation colors in order to better visualize any differences. One common way to do this is by using false color imagery, which assigns highly contrasting colors to a map to distinguish patterns or differences that might not have been found otherwise. In this case, we are assigning to high vegetation a very bright green and to low vegetation a strong red. In the code, this translates to using short wave infrared (swir) and near infrared (nir) bands instead of green and blue.
+
 ```{python}
 #| output: true
-# map false color
+# Map false color
 landsat[['swir22', 'nir08', 'red']].fillna(0).to_dataarray().plot.imshow(robust = True)
 
 plt.title('False Color Map of Palisades and Eaton')
@@ -163,23 +160,29 @@ plt.title('False Color Map of Palisades and Eaton')
 
 # Mapping False Color and Fire Perimeters
 
+The one biggest issue with our false color map is that the actual areas where the fires occured are not marked anywhere. Now we bring in our Eaton and Palisades perimeter data so that we can map the exact geospatial ranges of the fires.
+
+Since we are now layering multiple datasets, we must make sure that the CRSs are all the same. In this case we are using WGS 84, the CRS of the Landsat data.
+
 ```{python}
-# make crs match
+# Make crs match
 eaton = eaton.to_crs(landsat.rio.crs)
 palisades = palisades.to_crs(landsat.rio.crs)
 
 print(landsat.rio.crs == eaton.crs)
 ```
 
+Now the data can be mapped!
+
 ```{python}
 #| output: true
-# combined map
+# Combined map
 fig, ax = plt.subplots(figsize=(8, 6))
 
-# map false color
+# Map false color
 landsat[['swir22', 'nir08', 'red']].fillna(0).to_dataarray().plot.imshow(ax = ax, robust = True)
 
-# map fire perimeters
+# Map fire perimeters
 eaton.boundary.plot(ax=ax, color='purple', label = 'Eaton Fire')
 palisades.boundary.plot(ax=ax, color='blue', label = 'Palisades Fire')
 
@@ -203,7 +206,8 @@ First, we load in our LULC data.
 labels = pd.read_csv(os.path.join('data', 'io-lulc-9-class-labels.csv'))
 ```
 
-Then using the eaton shapefile, we make a bounding box.
+Then using the Eaton shapefile, we make a bounding box.
+
 ```{python}
 # Create list of bounding box coords for search in 4326 CRS
 eaton_bbox = list(eaton.to_crs('epsg:4326')
@@ -212,7 +216,7 @@ eaton_bbox = list(eaton.to_crs('epsg:4326')
 eaton_bbox
 ```
 
-Since we don't have any geospatial data pertaining to the LULC classes, we must access it with a catalog search. We do this using the Microsoft Planetary Computer data catalog. We access the most recent data, from 2023.
+Since we don't have any geospatial data pertaining to the LULC classes, we must access it with a catalog search. We do this using the Microsoft Planetary Computer data catalog. We access the most recent data from 2023 using the collections ID `io-lulc-annual-v02`.
 
 ```{python}
 # Open MPC data catalog
@@ -232,7 +236,8 @@ print(f"Returned {len(items)} Items")
 items
 ```
 
-Our data has been returned in items, and the first item should be our 2023 map. 
+Our data has been returned in items, and the first item should be our 2023 map. We select only this first item in the list because it is the only one we want.
+
 ```{python}
 # Select the 2023 map (the first item) and check it is the right one
 item = items[0]
@@ -241,14 +246,16 @@ print(item.id)
 
 ```
 
-After ensuring that we got the data we want, we can store it as a variable.
+After ensuring that we got the data we want, we can store it as a variable `lulc`.
+
 ```{python}
 # Access raster data from item
 lulc = rioxr.open_rasterio(item.assets['data'].href)
 lulc
 ```
 
-There is only one band in this array, so let's remove it to turn it into a 2-D array, which will make it easier to work with.
+There is only one band in this array, so let's remove it to turn it into a 2D array, which will make it easier to work with.
+
 ```{python}
 # Remove length 1 dimension (band) and its coordinate
 lulc = lulc.squeeze('band', drop=True)
@@ -259,7 +266,7 @@ print("CRS:", lulc.rio.crs)
 
 ## Mapping LULC classes
 
-To map LULC classes for the Eaton fire, we first need to clip the LULC data to our eaton data. 
+To map LULC classes for the Eaton fire, we first need to clip the LULC data to our Eaton data. 
 
 ```{python}
 #| output: true
@@ -275,7 +282,7 @@ lulc_clip = (lulc.rio.clip_box(*eaton_match.total_bounds)
 lulc_clip.plot()
 ```
 
-But this map doesn't tell us what the land cover classes are. So we use `zip()` to pair up the class labels and corresponding colors defined in our LULC csv and plot those to get an informative legend.
+We can see that there seems to be about 3 main LULC classes that make up the area covered by the Eaton fire. But this map doesn't tell us what the land cover classes are. So we use `zip()` to pair up the class labels and corresponding colors defined in our LULC csv and plot those to get an informative legend.
 
 ```{python}
 #| output: true
@@ -301,9 +308,9 @@ plt.show()
 
 It seems like the two biggest LULC classes burned during the Eaton fire were trees and rangeland. Third is built area. There are also very small portions of water and bare ground.
 
-![Forest in Eaton Canyon](https://www.visitpasadena.com/imager/assets_simpleviewinc_com/simpleview/image/upload/crm/pasadenaca/Eaton-Canyon-Edie-Tyebkhan-for-Visit-Pasadena--11--medium_EA7BA23A-932F-1979-84A255B892BCAD98-ea7b9fd5cbbf865_ea7baad3-a101-9043-73e2d1eef2ed3a13_e45adf5f6bc0c5c2a30a39868f44eab6.jpg)
+![Source: Visit Pasadena](https://www.visitpasadena.com/imager/assets_simpleviewinc_com/simpleview/image/upload/crm/pasadenaca/Eaton-Canyon-Edie-Tyebkhan-for-Visit-Pasadena--11--medium_EA7BA23A-932F-1979-84A255B892BCAD98-ea7b9fd5cbbf865_ea7baad3-a101-9043-73e2d1eef2ed3a13_e45adf5f6bc0c5c2a30a39868f44eab6.jpg)
 
-![Rangeland](https://www.climatehubs.usda.gov/sites/default/files/styles/wide_article_ratio/public/AdobeStock_360523403_0.jpeg?itok=V1sV4Pm2)
+![Source: USDA Climate Hubs](https://www.climatehubs.usda.gov/sites/default/files/styles/wide_article_ratio/public/AdobeStock_360523403_0.jpeg?itok=V1sV4Pm2)
 
 ## Land Cover Statistics
 
@@ -312,12 +319,14 @@ The map is a great visual of what LULC classes were affected by the fire. Let's 
 First we need to calculate the number of pixels per class.
 
 ```{python}
+# Count pixels per class
 np.unique(lulc_clip, return_counts=True)
 ```
 
 Then we can make a dataframe with this information!
 
 ```{python}
+# Create dataframe
 d = {'code' : np.unique(lulc_clip, return_counts=True)[0],
      'n_pixels' : np.unique(lulc_clip, return_counts=True)[1],
      }
@@ -326,30 +335,37 @@ pix_counts = pd.DataFrame(d)
 ```
 
 ```{python}
+# Merge pixel counts data with lulc labels
 classes = pd.merge(pix_counts, labels, on = 'code', how = 'inner')
 ```
 
 We can calculate the total number of pixels so that we can perform some statistics like finding percentage of each LULC class. 
 
 ```{python}
+# Calculate total pixels
 total_pixels = sum(classes.iloc[1:]['n_pixels'])
 ```
 
+Next we add to our data frame a percentage column to better visualize the proportions of the fire area each land cover class takes up.
+
 ```{python}
 #| output: true
+# Add percentage column
 classes['percentage'] = (classes['n_pixels'] / total_pixels) * 100 
 classes
 ```
 
-Calculating the percentage of each LULC class above 1%
+Finally we select only the LULC classes that have percentages above 1% and remove the portion that is 'No Data' and plot them.
 
 ```{python}
 #| output: true
+# Make graph of LULC classes
 fig, ax = plt.subplots(figsize=(8, 5))
 
+# Filter to above 1%, remove 'No Data'
 above_1 = classes[(classes['percentage'] >= 1) & (classes['class_label'] != 'No Data')]
 
-ax1 = ax.barh(above_1['class_label'], above_1['percentage'])
+ax1 = ax.barh(above_1['class_label'], above_1['percentage'], color = '#2fcccc')
 ax.set_xlabel('Percentage of Area (%)')
 ax.set_title('Land Cover Within the Eaton Fire Perimeter (2023, classes above 1%)')
 ax.bar_label(ax1)
@@ -358,8 +374,3 @@ ax.margins(x=0.15, y=0.07)
 
 This data matches what we observed from the map, with rangeland taking up the largest portion of what was burned, then trees, and then built area. Though the Eaton fire occured almost 2 years ago, it is clear that the land is still recovering. In addition, many people werer greatly affected, evidenced by the fact that about 70% of known burnt area within the fire scar was either rangeland or built area. Even now, promised [relief funds have yet to disburse](https://www.latimes.com/california/story/2026-09-03/eaton-palisades-fire-recovery-aid-ends-as-fema-funds-stall) and victims are relying on [GoFundMe campaigns](https://latino.ucla.edu/press/altadenas-recovery-extends-far-beyond-rebuilding-more-than-18-months-after-the-eaton-fire/) to stay afloat.
 
-# References
-
-Los Angeles County. (2025). Palisades and Eaton dissolved fire perimeters (2025) [GIS dataset]. Los Angeles County Enterprise GIS. https://egis-lacounty.hub.arcgis.com/datasets/lacounty::palisades-and-eaton-dissolved-fire-perimeters-2025
-
-Microsoft. (n.d.). Landsat Collection 2 Level-2. Microsoft Planetary Computer. https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2
