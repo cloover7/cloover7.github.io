@@ -1,40 +1,114 @@
 [
   {
-    "objectID": "about.html",
-    "href": "about.html",
-    "title": "About",
+    "objectID": "blog.html",
+    "href": "blog.html",
+    "title": "Blog",
     "section": "",
-    "text": "About this site"
+    "text": "Impact of 2025 LA Fire\n\n\n\nQuarto\n\nPython\n\nMEDS\n\n\n\nGeospatial analysis of the 2025 Palisades and Eaton Fires\n\n\n\nErin Yang\n\n\nDec 2, 2026\n\n\n\n\n\n\n\n\n\n\n\n\n\nAquaculture Suitability Analysis\n\n\n\nQuarto\n\nR\n\nMEDS\n\n\n\nAquaculture suitability of Exclusive Economic Zones along the West Coast\n\n\n\nErin Yang\n\n\nNov 30, 2026\n\n\n\n\n\n\nNo matching items"
+  },
+  {
+    "objectID": "blog/la_fires/index.html",
+    "href": "blog/la_fires/index.html",
+    "title": "Impact of 2025 LA Fire",
+    "section": "",
+    "text": "Palisades Fire\nThe code in this blog builds off of code and analyses performed in EDS 220 Homework 4.\nEDS 220 Homework 4 Github Repo"
+  },
+  {
+    "objectID": "blog/la_fires/index.html#preparing-data",
+    "href": "blog/la_fires/index.html#preparing-data",
+    "title": "Impact of 2025 LA Fire",
+    "section": "Preparing Data",
+    "text": "Preparing Data\nFirst, we load in our LULC data.\n\n\nShow code\nlabels = pd.read_csv(os.path.join('data', 'io-lulc-9-class-labels.csv'))\n\n\nThen using the eaton shapefile, we make a bounding box.\n\n\nShow code\n# Create list of bounding box coords for search in 4326 CRS\neaton_bbox = list(eaton.to_crs('epsg:4326')\n                       .total_bounds\n                       )\neaton_bbox\n\n\nSince we don’t have any geospatial data pertaining to the LULC classes, we must access it with a catalog search. We do this using the Microsoft Planetary Computer data catalog. We access the most recent data, from 2023.\n\n\nShow code\n# Open MPC data catalog\ncatalog = pystac_client.Client.open(\n    \"https://planetarycomputer.microsoft.com/api/stac/v1\",\n    modifier=planetary_computer.sign_inplace,\n)\n\n# Search MPC catalog\nsearch = catalog.search(collections=['io-lulc-annual-v02'],\n                        bbox=eaton_bbox,\n                        datetime='2023')\n\n# Retrieve search items\nitems = search.item_collection()\nprint(f\"Returned {len(items)} Items\")\nitems\n\n\nOur data has been returned in items, and the first item should be our 2023 map.\n\n\nShow code\n# Select the 2023 map (the first item) and check it is the right one\nitem = items[0]\nassert item.properties['start_datetime'].startswith('2023')\nprint(item.id)\n\n\nAfter ensuring that we got the data we want, we can store it as a variable.\n\n\nShow code\n# Access raster data from item\nlulc = rioxr.open_rasterio(item.assets['data'].href)\nlulc\n\n\nThere is only one band in this array, so let’s remove it to turn it into a 2-D array, which will make it easier to work with.\n\n\nShow code\n# Remove length 1 dimension (band) and its coordinate\nlulc = lulc.squeeze('band', drop=True)\nprint(\"Sizes of dimensions:\", dict(lulc.sizes))\nprint(\"Data type:\", lulc.dtype)\nprint(\"CRS:\", lulc.rio.crs)"
+  },
+  {
+    "objectID": "blog/la_fires/index.html#mapping-lulc-classes",
+    "href": "blog/la_fires/index.html#mapping-lulc-classes",
+    "title": "Impact of 2025 LA Fire",
+    "section": "Mapping LULC classes",
+    "text": "Mapping LULC classes\nTo map LULC classes for the Eaton fire, we first need to clip the LULC data to our eaton data.\n\n\nShow code\n# Match CRSs and verify update\neaton_match = eaton.to_crs(lulc.rio.crs)\nassert eaton_match.crs == lulc.rio.crs\n\nlulc_clip = (lulc.rio.clip_box(*eaton_match.total_bounds)\n                 .rio.clip(eaton_match.geometry)\n                 )\n\n# Examine results\nlulc_clip.plot()\n\n\n\n\n\n\n\n\n\nBut this map doesn’t tell us what the land cover classes are. So we use zip() to pair up the class labels and corresponding colors defined in our LULC csv and plot those to get an informative legend.\n\n\nShow code\n# Classes present in the clipped raster (without No Data)\npresent = labels[labels['code'].isin(np.unique(lulc_clip)) & (labels['code'] != 0)]\n\n# One legend entry per class\n# zip() pairs up the colors and names: ('#419bdf', 'Water'), ('#397d49', 'Trees'), ...\nlegend_entries = []\nfor color, name in zip(present['color'], present['class_label']):\n    legend_entries.append(mpatches.Patch(color=color, label=name))\n\nfig, ax = plt.subplots(figsize=(8, 5))\nlulc_clip.plot(ax=ax,\n               levels=list(labels['code']) + [12],\n               colors=list(labels['color']),\n               add_colorbar=False)\nax.legend(handles=legend_entries, loc='upper left', bbox_to_anchor=(1, 1))\nax.set_title('Land cover within the Eaton Fire perimeter (2023)')\nax.axis('off')\nplt.show()\n\n\n\n\n\n\n\n\n\nIt seems like the two biggest LULC classes burned during the Eaton fire were trees and rangeland. Third is built area. There are also very small portions of water and bare ground.\n\n\n\nForest in Eaton Canyon\n\n\n\n\n\nRangeland"
+  },
+  {
+    "objectID": "blog/la_fires/index.html#land-cover-statistics",
+    "href": "blog/la_fires/index.html#land-cover-statistics",
+    "title": "Impact of 2025 LA Fire",
+    "section": "Land Cover Statistics",
+    "text": "Land Cover Statistics\nThe map is a great visual of what LULC classes were affected by the fire. Let’s do some statistics to get some actual numbers though!\nFirst we need to calculate the number of pixels per class.\n\n\nShow code\nnp.unique(lulc_clip, return_counts=True)\n\n\nThen we can make a dataframe with this information!\n\n\nShow code\nd = {'code' : np.unique(lulc_clip, return_counts=True)[0],\n     'n_pixels' : np.unique(lulc_clip, return_counts=True)[1],\n     }\n\npix_counts = pd.DataFrame(d)\n\n\n\n\nShow code\nclasses = pd.merge(pix_counts, labels, on = 'code', how = 'inner')\n\n\nWe can calculate the total number of pixels so that we can perform some statistics like finding percentage of each LULC class.\n\n\nShow code\ntotal_pixels = sum(classes.iloc[1:]['n_pixels'])\n\n\n\n\nShow code\nclasses['percentage'] = (classes['n_pixels'] / total_pixels) * 100 \nclasses\n\n\n\n\n\n\n\n\n\ncode\nn_pixels\nclass_label\ncolor\npercentage\n\n\n\n\n0\n0\n585013\nNo Data\n#ffffff\n102.899774\n\n\n1\n1\n210\nWater\n#419bdf\n0.036938\n\n\n2\n2\n155848\nTrees\n#397d49\n27.412594\n\n\n3\n5\n4\nCrops\n#e49635\n0.000704\n\n\n4\n7\n130249\nBuilt area\n#c4281b\n22.909906\n\n\n5\n8\n5333\nBare ground\n#a59b8f\n0.938038\n\n\n6\n11\n276883\nRangeland\n#e3e2c3\n48.701821\n\n\n\n\n\n\n\nCalculating the percentage of each LULC class above 1%\n\n\nShow code\nfig, ax = plt.subplots(figsize=(8, 5))\n\nabove_1 = classes[(classes['percentage'] &gt;= 1) & (classes['class_label'] != 'No Data')]\n\nax1 = ax.barh(above_1['class_label'], above_1['percentage'])\nax.set_xlabel('Percentage of Area (%)')\nax.set_title('Land Cover Within the Eaton Fire Perimeter (2023, classes above 1%)')\nax.bar_label(ax1)\nax.margins(x=0.15, y=0.07) \n\n\n\n\n\n\n\n\n\nThis data matches what we observed from the map, with rangeland taking up the largest portion of what was burned, then trees, and then built area. Though the Eaton fire occured almost 2 years ago, it is clear that the land is still recovering. In addition, many people werer greatly affected, evidenced by the fact that about 70% of known burnt area within the fire scar was either rangeland or built area. Even now, promised relief funds have yet to disburse and victims are relying on GoFundMe campaigns to stay afloat."
   },
   {
     "objectID": "index.html",
     "href": "index.html",
     "title": "Erin Minsuh Yang",
     "section": "",
-    "text": "bio!"
+    "text": "Howdy\nHi! I’m Erin and I’m currently pursuing a Masters of Environmental Data Science at the Bren School at UCSB!\nInterests:\n\nfrogs\nanime\nmanga\ndrawing\neating\ndata science?"
   },
   {
     "objectID": "projects.html",
     "href": "projects.html",
     "title": "Project 1",
     "section": "",
-    "text": "lsdkfjsdfl\n\nProject 1\n\n\nProject 2\n\n\npoop"
-  },
-  {
-    "objectID": "blog.html",
-    "href": "blog.html",
-    "title": "Blog",
-    "section": "",
-    "text": "Aquaculture Suitability Analysis\n\n\n\nQuarto\n\nR\n\nMEDS\n\n\n\nblog post description (appears underneath the title in smaller text) which is included on the listing page\n\n\n\nErin Yang\n\n\nNov 30, 2026\n\n\n\n\n\n\nNo matching items"
-<<<<<<< HEAD
+    "text": "Project 1\ncoming soon!\n\n\nProject 2\nalso coming soon!"
   },
   {
     "objectID": "blog/aquaculture_suitability/index.html",
     "href": "blog/aquaculture_suitability/index.html",
     "title": "Aquaculture Suitability Analysis",
     "section": "",
-    "text": "Here is where I will start writing my actual blog post content…\n\n\n\nCitationBibTeX citation:@online{yang2026,\n  author = {Yang, Erin},\n  title = {Aquaculture {Suitability} {Analysis}},\n  date = {2026-11-30},\n  url = {https://samanthacsik.github.io/blog/aquaculture_suitability/},\n  langid = {en}\n}\nFor attribution, please cite this work as:\nYang, Erin. 2026. “Aquaculture Suitability Analysis.”\nNovember 30. https://samanthacsik.github.io/blog/aquaculture_suitability/."
-=======
->>>>>>> 524dff135b026424579a3c4335d6c4a137a0e6d1
+    "text": "fishery"
+  },
+  {
+    "objectID": "blog/aquaculture_suitability/index.html#load-data",
+    "href": "blog/aquaculture_suitability/index.html#load-data",
+    "title": "Aquaculture Suitability Analysis",
+    "section": "Load Data",
+    "text": "Load Data\nWe first load in our packages tidyverse, sf, here, tmap, and terra. Then we load in our average annual sea surface temperature data, depth data, and shapefile of West Coast EEZ regions. The sea surface temperature data originates from NOAA’s 5km Daily Global Satellite Sea Surface Temperature Anomaly v3.1 and the depth data comes from the General Bathymetric Chart of the Oceans (GEBCO). The EEZ shapefile is from Marineregions.org.\n\n\nShow code\n# load libraries\nlibrary(tidyverse)\nlibrary(sf)\nlibrary(here)\nlibrary(tmap)\nlibrary(terra)\n\n# load data\nsst  &lt;- c(\n    rast('/Users/eriny/Documents/GitHub/cloover7.github.io-1/blog/aquaculture_suitability/data/average_annual_sst_2008.tif'),\n    rast('data/average_annual_sst_2009.tif'),\n    rast('data/average_annual_sst_2010.tif'),\n    rast('data/average_annual_sst_2011.tif'),\n    rast('data/average_annual_sst_2012.tif')\n)\n\ndepth  &lt;- rast(\"data/depth.tif\")\n\neez &lt;- st_read('data/wc_regions_clean.shp')"
+  },
+  {
+    "objectID": "blog/aquaculture_suitability/index.html#data-processing-and-cleaning",
+    "href": "blog/aquaculture_suitability/index.html#data-processing-and-cleaning",
+    "title": "Aquaculture Suitability Analysis",
+    "section": "Data Processing and Cleaning",
+    "text": "Data Processing and Cleaning\nBefore making the function, we first prepare sea surface temperature and depth raster data for mapping. The function runs assuming this data processing has already happened. Since we are working with geospatial data, it is important to make sure their coordinate reference systems (CRS) are the same. This allows us to map multiple geospatial datasets together.\n\n\nShow code\n# check crs are the same\nif(st_crs(sst) != st_crs(depth)) warning(\"crs are not the same! fix!\")\nif(st_crs(sst) != st_crs(eez)) warning(\"crs are not the same! fix!\")\n\n\nThen, we calculate the average sea surface temperature between 2008 and 2012 in Celsius.\n\n\nShow code\n# mean SST between 2008-2012\navg_sst &lt;- mean(sst, na.rm = TRUE)\navg_sst &lt;- avg_sst - 273.15\n\n\nTo further prepare the data for mapping, we resample our depth data so that it matches resolution, origin, and extent with the sea surface temperature data.\n\n\nShow code\n# resample depth raster to match extent of sst\n#| results: hold\n\ndepth_resampled &lt;- resample(depth, avg_sst, method = \"bilinear\")\n\ncat(\"After resampling:\\n\")\ncat(\"Resolutions match:\", all(res(avg_sst) == res(depth_resampled)), \"\\n\")\ncat(\"Origins match: \", all(round(origin(avg_sst), 8) ==\n                               round(origin(depth_resampled), 8)), \"\\n\")\ncat(\"Extents match: \", ext(avg_sst) == ext(depth_resampled), \"\\n\")\n\n\nStacking is used as a test to make sure the resampling worked properly.\n\n\nShow code\n# try stacking\ndepth_resampled &lt;- project(depth_resampled, avg_sst) # ensure crs are actually the same\n\nstack &lt;- c(avg_sst, depth_resampled) # stack to check crs, resolution, extent are the same"
+  },
+  {
+    "objectID": "blog/aquaculture_suitability/index.html#find-suitable-locations",
+    "href": "blog/aquaculture_suitability/index.html#find-suitable-locations",
+    "title": "Aquaculture Suitability Analysis",
+    "section": "Find Suitable Locations",
+    "text": "Find Suitable Locations\nWe first want to run our analysis using oysters as an example before generalizing the workflow to be applicable to any marine species. We find suitable cells on the map by selecting only cells that are suitable in both temperature and depth.\n\n\nShow code\n# variables for min temp, max temp, min depth, max depth\noyster_temp_min &lt;- 11\noyster_temp_max &lt;- 30\noyster_depth_min &lt;- -70\noyster_depth_max &lt;- 0\n\n# reclassify sst\nmat &lt;- matrix(c(oyster_temp_min, oyster_temp_max, 1,\n-Inf, oyster_temp_min, 0,\noyster_temp_max, Inf, 0),\nncol=3, byrow=TRUE\n)\n\navg_sst_class &lt;- classify(avg_sst, mat)\n\n# reclassify depth\n\nd_mat &lt;- matrix(c(oyster_depth_min, oyster_depth_max, 1,\n-Inf, oyster_depth_min, 0,\noyster_depth_max, Inf, 0),\nncol = 3, byrow = TRUE)\n\ndepth_class &lt;- classify(depth_resampled, d_mat)\n\n# reclassify to identify sst and depth suitable raster\nsuitable &lt;- lapp(c(avg_sst_class, depth_class), fun = function(s, d) s * d)\nnames(suitable) &lt;- \"oyster suitability\""
+  },
+  {
+    "objectID": "blog/aquaculture_suitability/index.html#determine-most-suitable-eez",
+    "href": "blog/aquaculture_suitability/index.html#determine-most-suitable-eez",
+    "title": "Aquaculture Suitability Analysis",
+    "section": "Determine Most Suitable EEZ",
+    "text": "Determine Most Suitable EEZ\nTotal suitable area is determined by calculating area (km^2) per cell, and then multiplying that by each cell denoted ‘1’, or suitable, in the previous code chunk. Total suitable area per zone is then calculated by summing the suitable areas in a zonal function.\n\n\nShow code\n# suitable cells are those denoted '1'\n# rasterize eez\neez_rast &lt;- as.factor(rasterize(eez, suitable, field = 'rgn_id'))\n\n# calculate cell area\narea &lt;- cellSize(eez_rast, unit = 'km')\n\n# calculate total suitable area per zone\nsuitable_area &lt;- lapp(c(area, suitable), fun = function(a, s) a * s) # make mini multiply function\neez_suitable_area &lt;- zonal(suitable_area, eez_rast, fun = 'sum', na.rm = TRUE, as.raster = TRUE)\nnames(eez_suitable_area) &lt;- 'Suitable Area (km^2)'\n\n\nNow the data is ready to be mapped!\n\n\nShow code\n# map\ntm_shape(eez_suitable_area) +\n  tm_raster() +\n  tm_basemap('OpenStreetMap') +\n  tm_title('Oyster Aquaculture Zones Ranked by Suitability') +\n  tm_scalebar(position = c(\"left\", \"bottom\")) +\n  tm_compass(position = c(\"left\", \"top\"))\n\n\n\n\n\n\n\n\n\nIt seems that the coast of Central California has the greatest area of suitable ocean for oyster aquaculture, at about 5,000 km^2. Next are Southern California and Washington, at about 3,000 km^2. And last are Oregon and Northern California, which have &lt;2,000 km^2 of suitable area. These zones are not recommended for oyster aquaculture."
+  },
+  {
+    "objectID": "blog/aquaculture_suitability/index.html#making-it-a-function",
+    "href": "blog/aquaculture_suitability/index.html#making-it-a-function",
+    "title": "Aquaculture Suitability Analysis",
+    "section": "Making it a Function",
+    "text": "Making it a Function\nOne of the tenets of data science is reproducibility, meaning that analysis workflows should be easily repeatable to maximize efficacy and efficiency. We can make this workflow reproducible by turning it into a function. This way it can be applied to any marine species, which is much more helpful than just one species.\nThe function is made using the code previously used to analyze oyster aquaculture suitability. It takes in a species name, minimum temperature, maximum temperature, minimum depth, and maximum depth. It then outputs a custom map with suitable area in West Coast aquaculture zones for the specified species.\n\n\nShow code\nmap_suitable_eez &lt;- function(tmin = 11, tmax = 30, dmin = -70, dmax = 0, species = 'Oyster'){\n  # reclassify sst\n  mat &lt;- matrix(c(tmin, tmax, 1,\n  -Inf, tmin, 0,\n  tmax, Inf, 0),\n  ncol=3, byrow=TRUE\n  )\n\n  avg_sst_class &lt;- classify(avg_sst, mat)\n\n  # reclassify depth\n\n  d_mat &lt;- matrix(c(dmin, dmax, 1,\n  -Inf, dmin, 0,\n  dmax, Inf, 0),\n  ncol = 3, byrow = TRUE)\n\n  depth_class &lt;- classify(depth_resampled, d_mat)\n\n  # make sure reclassified sst and depth are the same crs\n  if(st_crs(avg_sst_class) != st_crs(depth_class)) stop(\"crs are not the same! fix!\")\n\n  # reclassify to identify sst and depth suitable raster\n  suitable &lt;- lapp(c(avg_sst_class, depth_class), fun = function(s, d) s * d)\n\n  # rasterize eez\n  eez_rast &lt;- as.factor(rasterize(eez, suitable, field = 'rgn_id'))\n\n  # calculate cell area\n  area &lt;- cellSize(eez_rast, unit = 'km')\n\n  # calculate total suitable area per zone\n  suitable_area &lt;- lapp(c(area, suitable), fun = function(a, s) a * s) # make mini multiply function\n  eez_suitable_area &lt;- zonal(suitable_area, eez_rast, fun = 'sum', na.rm = TRUE, as.raster = TRUE)\n  names(eez_suitable_area) &lt;- 'Suitable Area (km^2)'\n\n  # map\n  tm_shape(eez_suitable_area) +\n    tm_raster() +\n    tm_basemap('OpenStreetMap') +\n    tm_title(paste0(species, ' Aquaculture Zones Ranked by Suitability')) +\n    tm_scalebar(position = c(\"left\", \"bottom\")) +\n    tm_compass(position = c(\"left\", \"top\"))\n}"
+  },
+  {
+    "objectID": "blog/aquaculture_suitability/index.html#conclusion",
+    "href": "blog/aquaculture_suitability/index.html#conclusion",
+    "title": "Aquaculture Suitability Analysis",
+    "section": "Conclusion",
+    "text": "Conclusion\nBased on the two examples of mussels and Dungeness crab used in this analysis, our suitability function works pretty well! It correctly identified Oregon as being the location with the greatest Dungeness crab production. Of course, one of it’s largest caveats is its simplicity – it only considers two inputs. There may be many factors besides depth and temperature that influence a species’ habitat preference, such as the terrain and presence of predators and/or prey. However, simple models are still valuable in giving decision makers a starting place. A fish farmer could use this tool narrow down which state is ideal for farming their species of choice. Then they could build off of that and look deeper into more specific locations within that state."
+  },
+  {
+    "objectID": "blog/aquaculture_suitability/index.html#future-directions",
+    "href": "blog/aquaculture_suitability/index.html#future-directions",
+    "title": "Aquaculture Suitability Analysis",
+    "section": "Future Directions",
+    "text": "Future Directions\nOur function gives a general estimate of suitabililty since it doesn’t use very many factors to determine suitability. Future work could build off of this function, adding more predictors and inputs to make more fine-tuned estimates of suitable area. To make this function more reproducible, another dataset with temperature and depth ranges for all marine species could be added, so that these values do not need to be manually searched for and added to the function."
+  },
+  {
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "About",
+    "section": "",
+    "text": "omg stop stalking me"
   }
 ]
